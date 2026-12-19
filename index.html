@@ -652,7 +652,8 @@ function parseSheet(text){
  out.push([k,...r.map(x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'))])
  })
  if(!out.some(a=>a[0]))throw Error('找不到有效生日')
- if(enabled){
+ if(!enabled||!settings.has('網站介紹'))throw Error('網站設定不完整')
+ out.applySettings=()=>{
  const fields={'網站介紹':'#about p','編輯職責':'#about section small','中文姓名':'#about section h2','外文姓名':'#about section div','任職單位':'#about section div+div','聯絡信箱':'#about section a','頁尾版權':'.end'}
  for(const [key,selector] of Object.entries(fields)){
  if(!settings.has(key))continue
@@ -669,18 +670,51 @@ function parseSheet(text){
  return out
 }
 async function getSheet(url){
- let res=await fetch(url+'&v='+Math.floor(Date.now()/60000),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
+ let res=await fetch(url+'&v='+Date.now(),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
  if(!res.ok)throw Error('無法讀取 CSV')
- return parseSheet(await res.text())
+ return await res.text()
 }
 
 const statusLine=document.createElement('small')
 document.body.append(statusLine)
-statusLine.textContent='正在同步作家資料'
-getSheet('https://docs.google.com/spreadsheets/d/e/2PACX-1vRYcxLSF4jXnh5gbk-NlR73D25C1VRikGHql1ZxDpJTBSuuFGJTtlsBr_lrg2ktmX1gGBcEyhidRuWm/pub?output=csv&single=true&gid=57982391').then(data=>{
- A=data;pool=A.filter(a=>a[0])
- statusLine.textContent='試算表已同步 · '+A.length+' 筆'+(data.configured?' · 網站設定已同步':'')
+const source='https://docs.google.com/spreadsheets/d/e/2PACX-1vRYcxLSF4jXnh5gbk-NlR73D25C1VRikGHql1ZxDpJTBSuuFGJTtlsBr_lrg2ktmX1gGBcEyhidRuWm/pub?output=csv&single=true&gid=57982391'
+const storageKey='heute-geboren:57982391:v1'
+let saved
+function applySheet(data){
+ data.applySettings()
+ A=data
+ pool=A.filter(a=>a[0])
+}
+function cachedStatus(){
+ return saved?'顯示上次同步資料 · '+new Date(saved.time).toLocaleString('zh-TW'):'顯示內建資料'
+}
+try{
+ const item=JSON.parse(localStorage.getItem(storageKey))
+ if(item&&Number.isFinite(item.time)){
+  applySheet(parseSheet(item.csv))
+  saved=item
+ }
+}catch{}
+statusLine.textContent=cachedStatus()+' · 正在同步'
+today()
+async function refreshSheet(){
+ const csv=await getSheet(source)
+ const data=parseSheet(csv)
+ // A published sheet can alternate between two cached responses.
+ if(saved&&csv!==saved.csv){
+  const verify=await getSheet(source)
+  if(verify!==csv){
+   statusLine.textContent='試算表版本不一致，'+cachedStatus()
+   return
+  }
+ }
+ applySheet(data)
  if(auto)today()
-}).catch(()=>statusLine.textContent='同步失敗，顯示內建資料')
-today();setInterval(()=>{if(auto&&last!=key(new Date))today()},30000)
+ statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'
+ try{
+  localStorage.setItem(storageKey,JSON.stringify({csv,time:Date.now()}))
+ }catch{statusLine.textContent+=' · 瀏覽器無法儲存備份'}
+}
+refreshSheet().catch(()=>statusLine.textContent='同步失敗，'+cachedStatus())
+setInterval(()=>{if(auto&&last!=key(new Date))today()},30000)
 </script></html>
