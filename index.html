@@ -51,6 +51,17 @@ i,em{font-style:normal}#about{overflow-wrap:anywhere}#about p,.end,#about sectio
 #towns button{border:1px solid #d6dccf;margin:3px;overflow-wrap:anywhere;max-width:96%}
 #zones{border-bottom:1px solid #879382}
 @media(max-width:760px){.spread{display:block}canvas{height:330px}#writers{max-height:174px}nav button{font-size:13px;padding:6px 1px}nav{justify-content:space-between;gap:0;width:100%}#city{margin-top:8px}#finder input{flex-basis:100%}}
+
+#about{width:min(92%,540px);padding:32px clamp(20px,5vw,52px);max-height:90vh;max-height:90dvh}
+#about>svg{width:53px;height:61px;display:block;margin:auto}
+#aboutTitle{font-size:24px;letter-spacing:.2em;margin:8px auto 18px}
+#about p{margin:0 auto;max-width:24em;line-height:2;text-align:justify;text-align-last:start;text-justify:inter-character;line-break:strict;word-break:normal;overflow-wrap:break-word;white-space:pre-line;text-spacing-trim:trim-start}
+#about section{margin-top:24px;padding-top:19px;font-size:16px}
+#about section small{color:#855033;letter-spacing:2px}
+#about section h2{margin:6px auto 0;font-size:23px}
+#about section a{display:inline-block;padding:0;text-underline-offset:4px}
+#about form{margin-top:20px}
+@media(max-width:500px){#about{padding:23px 22px}#about p{font-size:16px;line-height:1.95}}
 </style>
 <header><div class="brand"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg><div><strong>生於今日</strong> <i>Heute geboren</i></div></div><nav><button onclick="today()">今日作家</button><button onclick="calendar()">文學月曆</button><button onclick="indexPage()">作家索引</button><button onclick="atlas()">文學地圖</button><button onclick="document.getElementById('about').showModal()">關於本站</button></nav></header>
 <main></main><footer><button onclick="shift(-1)">← 前一天</button><button onclick="show(pick(pool))">隨機相遇 ✳</button><button onclick="shift(1)">後一天 →</button></footer>
@@ -35506,7 +35517,7 @@ async function refreshSheet(){
  }else if(main.querySelector('#rows'))results(main.querySelector('input').value)
  else if(main.querySelector('.grid'))calendar(+main.querySelector('select').value)
  else document.getElementById('atlas')?.update()
- statusLine.textContent='試算表已同步 · '+A.length+' 筆 · H 欄有內容 '+A.filter(a=>a[8]?.trim()).length+' 筆 · 網站設定已同步'
+ statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'
  try{
   localStorage.setItem(storageKey,JSON.stringify(saved))
  }catch{statusLine.textContent+=' · 瀏覽器無法儲存備份'}
