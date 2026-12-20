@@ -606,7 +606,8 @@ let A=[["0702", "Abraham a Sancta Clara", "02.07.1644", "Kreenheinstetten", "01.
 ["0603", "Gerhard Zwerenz", "03.06.1925", "Gablenz", "N/A", "N/A"]], pool=A.filter(a=>a[0]),main=document.querySelector('main'),pad=n=>String(n).padStart(2,'0'),key=d=>pad(d.getMonth()+1)+pad(d.getDate()),pick=a=>a[Math.floor(Math.random()*a.length)],label=k=>k?+k.slice(0,2)+' 月 '+ +k.slice(2)+' 日':'月日未詳',months='Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ')
 let K,auto=false,last
 function today(){last=key(new Date);day(last);auto=true}
-function day(k,i){auto=false;K=k
+let chosen
+function day(k,i){auto=false;K=k;chosen=A[i]
 let list=pool.filter(a=>a[0]==k),next=k
 while(!pool.some(a=>a[0]==next))next=offset(next,1)
 let choices=pool.filter(a=>a[0]==next),a=A[i]||choices.find(x=>x[8]?.trim())||choices[0],n=a[1],u=a[0]||next
@@ -618,7 +619,7 @@ ${!a[0]?'':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告
 <div>${a[0]?label(u):'出生月日未詳'} ・ ${(a[2].slice(6)||"未詳")} 年生 ${birthMap(a[3])}</div>
 <h1>${n}</h1>
 ${valid(a[4])?'<div>逝世　'+a[4]+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
-<p>${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
+<p style="white-space:pre-line">${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
 <a class=link target=_blank rel=noopener href="https://portal.dnb.de/opac/simpleSearch?query=${encodeURIComponent(n)}">查閱館藏 ↗</a> <a target=_blank rel=noopener href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(n)}">德文百科 ↗</a></article></div>
 ${choices.length>1?'<section>同日出生　'+choices.map(x=>'<button class="'+(x==a?'active':'')+'" onclick="show(A['+A.indexOf(x)+'])">'+x[1]+'</button>').join('')+'</section>':''}`}
 const geo=new Map(Object.entries({"Aachen": [6.08342, 50.77664],
@@ -35446,9 +35447,19 @@ function parseSheet(text){
  return out
 }
 async function getSheet(url){
- let res=await fetch(url+'&v='+Date.now(),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
- if(!res.ok)throw Error('無法讀取 CSV')
- return await res.text()
+ const controller=new AbortController()
+ const clock=setTimeout(()=>controller.abort(),20000)
+ try{
+ const res=await fetch(url+'&v='+Date.now(),{cache:'no-store',credentials:'omit',signal:controller.signal})
+ if(!res.ok)throw Error('Google 回應 HTTP '+res.status)
+ const csv=await res.text()
+ if(/^\s*</.test(csv))throw Error('Google 回傳網頁，請確認 CSV 發布設定')
+ return csv
+ }catch(e){
+ if(controller.signal.aborted)throw Error('連線超過 20 秒')
+ if(e instanceof TypeError)throw Error('瀏覽器未能連上 Google 試算表')
+ throw e
+ }finally{clearTimeout(clock)}
 }
 
 const statusLine=document.createElement('small')
@@ -35481,18 +35492,52 @@ async function refreshSheet(){
  if(saved&&csv!==saved.csv){
   const verify=await getSheet(source)
   if(verify!==csv){
-   statusLine.textContent='試算表版本不一致，'+cachedStatus()
-   return
+   throw Error('Google 兩次回傳的內容不同')
   }
  }
  applySheet(data)
+ saved={csv,time:Date.now()}
  if(auto)today()
+ else if(main.querySelector('article')){
+  const back=main.querySelector(':scope > button')
+  const idx=chosen?A.findIndex(row=>row[1]===chosen[1]&&row[2]===chosen[2]):-1
+  day(K,idx)
+  if(back)main.prepend(back)
+ }else if(main.querySelector('#rows'))results(main.querySelector('input').value)
+ else if(main.querySelector('.grid'))calendar(+main.querySelector('select').value)
  else document.getElementById('atlas')?.update()
- statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'
+ statusLine.textContent='試算表已同步 · '+A.length+' 筆 · H 欄有內容 '+A.filter(a=>a[8]?.trim()).length+' 筆 · 網站設定已同步'
  try{
-  localStorage.setItem(storageKey,JSON.stringify({csv,time:Date.now()}))
+  localStorage.setItem(storageKey,JSON.stringify(saved))
  }catch{statusLine.textContent+=' · 瀏覽器無法儲存備份'}
 }
-refreshSheet().catch(()=>statusLine.textContent='同步失敗，'+cachedStatus())
+const retry=document.createElement('button')
+retry.textContent='重新同步'
+retry.style.cssText='display:block;margin:0 auto 24px;text-decoration:underline'
+statusLine.setAttribute('role','status')
+statusLine.after(retry)
+async function runSync(){
+ if(retry.disabled)return
+ retry.disabled=true
+ retry.hidden=true
+ retry.style.display='none'
+ try{
+ for(let i=1;i<=3;i++){
+ statusLine.textContent=cachedStatus()+' · 正在同步（'+i+'/3）'
+ try{await refreshSheet();return}
+ catch(err){
+ if(i===3){
+ statusLine.textContent='同步失敗 · '+err.message+' · '+cachedStatus()
+ return
+ }
+ statusLine.textContent=err.message+' · '+cachedStatus()+' · 正在準備重試'
+ await new Promise(done=>setTimeout(done,1500*i))
+ }
+ }
+ }finally{retry.disabled=false;retry.hidden=false;retry.style.display='block'}
+}
+retry.onclick=runSync
+window.addEventListener('online',runSync)
+runSync()
 setInterval(()=>{if(auto&&last!=key(new Date))today()},30000)
 </script></html>
