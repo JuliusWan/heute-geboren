@@ -605,16 +605,11 @@ let A=[["0702", "Abraham a Sancta Clara", "02.07.1644", "Kreenheinstetten", "01.
 ["1128", "Stefan Zweig", "28.11.1881", "Wien", "23.02.1942", "Petrópolis"],
 ["0603", "Gerhard Zwerenz", "03.06.1925", "Gablenz", "N/A", "N/A"]], pool=A.filter(a=>a[0]),main=document.querySelector('main'),pad=n=>String(n).padStart(2,'0'),key=d=>pad(d.getMonth()+1)+pad(d.getDate()),pick=a=>a[Math.floor(Math.random()*a.length)],label=k=>k?+k.slice(0,2)+' 月 '+ +k.slice(2)+' 日':'月日未詳',months='Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ')
 let K,auto=false,last
-const notes={__proto__:null,
-'Franz Kafka':'卡夫卡｜《變形記》裡，格里高爾一覺醒來變成巨蟲，心裡還惦記著上班的火車。重讀時，不妨留意家人何時開始隔著門談論他。',
-'Heinrich Böll':'海因里希・波爾｜《喪失了名譽的卡塔琳娜・布魯姆》追問一個問題：一段私人談話，經過報紙轉述後，怎麼會變成定罪的證據？',
-'Thomas Brussig':'湯瑪斯・布魯西希｜在小說《Am kürzeren Ende der Sonnenallee》中，一群東柏林少年忙著戀愛、找唱片。柏林圍牆就在街角，政治也悄悄走進日常。',
-'Friederike Mayröcker':'芙烈德里克・邁勒克｜這位奧地利詩人常讓日常物件、記憶和夢境在句子裡交錯。讀她的散文《Requiem für Ernst Jandl》，可以從反覆出現的聲音讀起。'}
 function today(){last=key(new Date);day(last);auto=true}
 function day(k,i){auto=false;K=k
 let list=pool.filter(a=>a[0]==k),next=k
 while(!pool.some(a=>a[0]==next))next=offset(next,1)
-let choices=pool.filter(a=>a[0]==next),a=A[i]||choices.find(x=>notes[x[1]])||choices[0],n=a[1],u=a[0]||next
+let choices=pool.filter(a=>a[0]==next),a=A[i]||choices.find(x=>x[8]?.trim())||choices[0],n=a[1],u=a[0]||next
 if(!a[0])choices=[a]
 main.innerHTML=`<div class=hero><div class=print><span>DEUTSCHE LITERATUR</span><b>${a[0]?u.slice(2):'—'}</b><span>${a[0]?months[+u.slice(0,2)-1].toUpperCase():'日期未詳'}</span>
 <svg viewBox="0 0 360 196" preserveAspectRatio="none"><circle cx="259" cy="61" r="37" fill="#bf6845"/><path fill="#a1b19f" d="M0 75Q65 12 161 94T360 66V196H0"/><path fill="#718d7e" d="M0 127Q84 150 190 97T360 106V196H0"/><path fill="#385848" d="M0 101Q83 89 173 136T360 105V196H0"/><path fill="#f7f1de" d="M155 196Q300 163 199 153Q142 144 215 133Q162 143 217 147Q347 160 222 196"/></svg></div>
@@ -623,7 +618,7 @@ ${!a[0]?'':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告
 <div>${a[0]?label(u):'出生月日未詳'} ・ ${(a[2].slice(6)||"未詳")} 年生 ${birthMap(a[3])}</div>
 <h1>${n}</h1>
 ${valid(a[4])?'<div>逝世　'+a[4]+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
-<p>${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')|| (a.length===6&&notes[n])||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
+<p>${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
 <a class=link target=_blank rel=noopener href="https://portal.dnb.de/opac/simpleSearch?query=${encodeURIComponent(n)}">查閱館藏 ↗</a> <a target=_blank rel=noopener href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(n)}">德文百科 ↗</a></article></div>
 ${choices.length>1?'<section>同日出生　'+choices.map(x=>'<button class="'+(x==a?'active':'')+'" onclick="show(A['+A.indexOf(x)+'])">'+x[1]+'</button>').join('')+'</section>':''}`}
 const geo=new Map(Object.entries({"Aachen": [6.08342, 50.77664],
