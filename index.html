@@ -631,7 +631,7 @@ ${!a[0]?'':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告
 <h1>${n}</h1>
 ${valid(a[4])?'<div>逝世　'+a[4]+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
 <p style="white-space:pre-line">${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
-<a class=link target=_blank rel=noopener href="https://portal.dnb.de/opac/simpleSearch?query=${encodeURIComponent(n)}">查閱館藏 ↗</a> <a target=_blank rel=noopener href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(n)}">德文百科 ↗</a></article></div>
+<a class=link target=_blank rel=noopener href="https://portal.dnb.de/opac/simpleSearch?query=${encodeURIComponent(n)}">查閱館藏 ↗</a> <a target=_blank rel=noopener href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(n)}">德文百科 ↗</a>${topicLink(a[9])}</article></div>
 ${choices.length>1?'<section>同日出生　'+choices.map(x=>'<button class="'+(x==a?'active':'')+'" onclick="show(A['+A.indexOf(x)+'])">'+x[1]+'</button>').join('')+'</section>':''}`}
 const geo=new Map(Object.entries({"Aachen": [6.08342, 50.77664],
 "Altaussee": [13.76278, 47.63844],
@@ -35385,6 +35385,17 @@ function atlas(focus='Prag',query='',mode='all'){
  el('atlas').update=()=>atlas(selected,input.value,filter.value)
 }
 
+function topicLink(value){
+ if(!value)return ''
+ try{
+ const url=new URL(value.replaceAll('&amp;','&'))
+ if(url.protocol!=='https:'||url.username||url.password)return ''
+ const link=document.createElement('a')
+ link.href=url.href;link.target='_blank';link.rel='noopener noreferrer'
+ link.className='link';link.style.marginTop='8px';link.textContent='作家專題 ↗'
+ return ' '+link.outerHTML
+ }catch{return ''}
+}
 function birthMap(place){
  if(!valid(place)||/^[?？—-]+$/.test(place))return ''
  const names=new Map([['Prag','Praha, Česko'],['Wien','Wien, Österreich'],
@@ -35428,7 +35439,10 @@ function parseSheet(text){
  let out=[]
  rows.forEach((r,i)=>{
  if(enabled&&r[8])settings.set(r[8],r[9]||'')
+ const topic=headers[10]==='專題網站'?r[10]:''
  r=r.slice(0,8)
+ while(r.length<8)r.push('')
+ r.push(topic||'')
  if(!r.some(Boolean))return
  let [name,date]=r,k=''
  if(!name)throw Error('第 '+(i+2)+' 列缺少姓名')
