@@ -616,12 +616,24 @@ let A=[["0702", "Abraham a Sancta Clara", "02.07.1644", "Kreenheinstetten", "01.
 ["1128", "Stefan Zweig", "28.11.1881", "Wien", "23.02.1942", "Petrópolis"],
 ["0603", "Gerhard Zwerenz", "03.06.1925", "Gablenz", "N/A", "N/A"]], pool=A.filter(a=>a[0]),main=document.querySelector('main'),pad=n=>String(n).padStart(2,'0'),key=d=>pad(d.getMonth()+1)+pad(d.getDate()),pick=a=>a[Math.floor(Math.random()*a.length)],label=k=>k?+k.slice(0,2)+' 月 '+ +k.slice(2)+' 日':'月日未詳',months='Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ')
 let K,auto=false,last
-function today(){last=key(new Date);day(last);auto=true}
+function taipeiDate(){
+ return new Date(Date.now()+8*3600000).toISOString().slice(0,10).replaceAll('-','')
+}
+const visitPicks=new Map()
+function visitAuthor(choices,date){
+ const featured=choices.filter(row=>row[8]?.trim())
+ const candidates=featured.length?featured:choices
+ const previous=visitPicks.get(date)
+ const result=candidates.find(row=>previous&&row[1]===previous[1]&&row[2]===previous[2])||pick(candidates)
+ visitPicks.set(date,result)
+ return result
+}
+function today(){last=taipeiDate().slice(4);day(last);auto=true}
 let chosen
 function day(k,i){auto=false;K=k;chosen=A[i]
 let list=pool.filter(a=>a[0]==k),next=k
 while(!pool.some(a=>a[0]==next))next=offset(next,1)
-let choices=pool.filter(a=>a[0]==next),a=A[i]||choices.find(x=>x[8]?.trim())||choices[0],n=a[1],u=a[0]||next
+let choices=pool.filter(a=>a[0]==next),a=A[i]||visitAuthor(choices,String(+taipeiDate().slice(0,4)+(next<k?1:0))+next),n=a[1],u=a[0]||next
 if(!a[0])choices=[a]
 main.innerHTML=`<div class=hero><div class=print><span>DEUTSCHE LITERATUR</span><b>${a[0]?u.slice(2):'—'}</b><span>${a[0]?months[+u.slice(0,2)-1].toUpperCase():'日期未詳'}</span>
 <svg viewBox="0 0 360 196" preserveAspectRatio="none"><circle cx="259" cy="61" r="37" fill="#bf6845"/><path fill="#a1b19f" d="M0 75Q65 12 161 94T360 66V196H0"/><path fill="#718d7e" d="M0 127Q84 150 190 97T360 106V196H0"/><path fill="#385848" d="M0 101Q83 89 173 136T360 105V196H0"/><path fill="#f7f1de" d="M155 196Q300 163 199 153Q142 144 215 133Q162 143 217 147Q347 160 222 196"/></svg></div>
@@ -35415,7 +35427,7 @@ function birthMap(place){
  return '於 '+link.outerHTML
 }
 function valid(x){return x&&x!='N/A'}
-function show(a){day(a[0]||key(new Date),A.indexOf(a));window.scrollTo(0,0)}
+function show(a){day(a[0]||taipeiDate().slice(4),A.indexOf(a));window.scrollTo(0,0)}
 function offset(k,d){return key(new Date(2000,+k.slice(0,2)-1,+k.slice(2)+d))}
 function shift(d){day(offset(K,d))}
 function calendar(m=+K.slice(0,2)){auto=false;main.innerHTML='<div class=bar><select onchange="calendar(+this.value)">'+months.map((x,j)=>'<option '+(j+1==m?'selected':'')+' value="'+(j+1)+'">'+(j+1)+' 月 · '+x+'</option>').join('')+'</select>下方數字為作家人數，— 表示尚未收錄</div><div class=grid>'+Array.from({length:new Date(2000,m,0).getDate()},(_,j)=>{let k=pad(m)+pad(j+1);return `<button class="${k==K?'active':''}" onclick="day('${k}')">${j+1}<em>${pool.filter(a=>a[0]==k).length||'—'}</em></button>`}).join('')+'</div>'}
@@ -35564,5 +35576,5 @@ async function runSync(){
 retry.onclick=runSync
 window.addEventListener('online',runSync)
 runSync()
-setInterval(()=>{if(auto&&last!=key(new Date))today()},30000)
+setInterval(()=>{if(auto&&last!=taipeiDate().slice(4))today()},30000)
 </script></html>
