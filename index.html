@@ -62,9 +62,11 @@ i,em{font-style:normal}#about{overflow-wrap:anywhere}#about p,.end,#about sectio
 #about section a{display:inline-block;padding:0;text-underline-offset:4px}
 #about form{margin-top:20px}
 @media(max-width:500px){#about{padding:23px 22px}#about p{font-size:16px;line-height:1.95}}
+nav,header{flex-wrap:wrap}.some{padding:20px 0}.some h1{font-size:2rem;margin:8px 0}.some small{color:#884229}.some button{border:1px solid currentColor;padding:8px 12px}.some input{margin-top:16px;width:100%}
+@media(max-width:540px){nav{display:grid;grid-template-columns:repeat(3,1fr)}}
 </style>
-<header><div class="brand"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg><div><strong>生於今日</strong> <i>Heute geboren</i></div></div><nav><button onclick="today()">今日作家</button><button onclick="calendar()">文學月曆</button><button onclick="indexPage()">作家索引</button><button onclick="atlas()">文學地圖</button><button onclick="document.getElementById('about').showModal()">關於本站</button></nav></header>
-<main></main><footer><button onclick="shift(-1)">← 前一天</button><button onclick="show(pick(pool))">隨機相遇 ✳</button><button onclick="shift(1)">後一天 →</button></footer>
+<header><div class="brand"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg><div><strong>生於今日</strong> <i>Heute geboren</i></div></div><nav><button onclick="today()">今日作家</button><button onclick="someDay()">生於某日</button><button onclick="calendar()">文學月曆</button><button onclick="indexPage()">作家索引</button><button onclick="atlas()">文學地圖</button><button onclick="document.getElementById('about').showModal()">關於本站</button></nav></header>
+<main></main><footer><button onclick="shift(-1)">← 前一天</button><button onclick="show(pick(pool.length?pool:A))">隨機相遇 ✳</button><button onclick="shift(1)">後一天 →</button></footer>
 <div class="end">© 2026 萬壹遵 · Julius I-Tsun Wan</div>
 <dialog id="about" aria-labelledby="aboutTitle"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg>
 <h2 id="aboutTitle">關於本站</h2>
@@ -628,18 +630,42 @@ function visitAuthor(choices,date){
  visitPicks.set(date,result)
  return result
 }
+function partialBirth(d){
+ if(!d||d==='??.??.????')return '出生日期不詳'
+ let m=d.match(/^\?\?\.(0[1-9]|1[0-2]|\?\?)\.(\d{3,4})$/)
+ if(m)return m[2]+' 年'+(m[1]==='??'?'，月日不詳':' '+Number(m[1])+' 月，日期不詳')
+ if(/^\d{3,4}$/.test(d))return d+' 年，月日不詳'
+ m=d.match(/^(?:ca\.?|um|約)\s*(\d{3,4})$/i)
+ return m?'約 '+m[1]+' 年':null
+}
+function someDay(q=''){
+ auto=false
+ main.innerHTML=`<div class="some"><small lang="de">An einem unbekannten Tag geboren</small><h1>生於某日</h1><p>有些作家留下了作品，卻沒有留下確切的生日。從這裡讀起，與他們相遇。</p><button id="surprise">隨機讀一位 ↗</button><input type="search" aria-label="搜尋生於某日" placeholder="搜尋姓名、地名或年份" oninput="someResults(this.value)"></div><div id="someRows"></div>`
+ main.querySelector('input').value=q
+ someResults(q)
+}
+function someResults(q){
+ const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('ß','ss')
+ const rows=A.filter(a=>!a[0]&&norm(a.join(' ')).includes(norm(q.trim())))
+ const btn=main.querySelector('#surprise')
+ btn.disabled=!rows.length
+ btn.onclick=()=>show(pick(rows))
+ main.querySelector('#someRows').innerHTML=rows.map(a=>`<button class="row" onclick="show(A[${A.indexOf(a)}])">${a[1]}　${partialBirth(a[2])||'出生日期不詳'}</button>`).join('')||(q?'查無資料':'目前尚未收錄生日不詳的作家。')
+}
 function today(){last=taipeiDate().slice(4);day(last);auto=true}
 let chosen
 function day(k,i){auto=false;K=k;chosen=A[i]
 let list=pool.filter(a=>a[0]==k),next=k
-while(!pool.some(a=>a[0]==next))next=offset(next,1)
-let choices=pool.filter(a=>a[0]==next),a=A[i]||visitAuthor(choices,String(+taipeiDate().slice(0,4)+(next<k?1:0))+next),n=a[1],u=a[0]||next
+const unknown=list.length?[]:A.filter(row=>!row[0]);let options=unknown.filter(row=>!row[2].startsWith("??.")||["??",k.slice(0,2)].includes(row[2].slice(3,5)))
+if(!options.length)options=unknown
+while(!options.length&&!pool.some(a=>a[0]==next))next=offset(next,1)
+let choices=options.length?options:pool.filter(a=>a[0]==next),a=A[i]||visitAuthor(choices,String(+taipeiDate().slice(0,4)+(next<k?1:0))+next),n=a[1],u=a[0]||next
 if(!a[0])choices=[a]
 main.innerHTML=`<div class=hero><div class=print><span>DEUTSCHE LITERATUR</span><b>${a[0]?u.slice(2):'—'}</b><span>${a[0]?months[+u.slice(0,2)-1].toUpperCase():'日期未詳'}</span>
 <svg viewBox="0 0 360 196" preserveAspectRatio="none"><circle cx="259" cy="61" r="37" fill="#bf6845"/><path fill="#a1b19f" d="M0 75Q65 12 161 94T360 66V196H0"/><path fill="#718d7e" d="M0 127Q84 150 190 97T360 106V196H0"/><path fill="#385848" d="M0 101Q83 89 173 136T360 105V196H0"/><path fill="#f7f1de" d="M155 196Q300 163 199 153Q142 144 215 133Q162 143 217 147Q347 160 222 196"/></svg></div>
-<article><small>德語文學生日曆</small>
-${!a[0]?'':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告下一個生日</div>':''}
-<div>${a[0]?label(u):'出生月日未詳'} ・ ${(a[2].slice(6)||"未詳")} 年生 ${birthMap(a[3])}</div>
+<article><small>${a[0]?'德語文學生日曆':'生於某日 · An einem unbekannten Tag geboren'}</small>
+${!a[0]?(!A[i]?'<div class=tag>'+label(k)+' 尚未收錄壽星，特別推薦</div>':'')+'<button onclick="someDay()">查看生於某日專區 ↗</button>':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告下一個生日</div>':''}
+<div>${a[0]?label(u)+' ・ '+a[2].slice(6)+' 年生':partialBirth(a[2])||'出生日期不詳'} ${birthMap(a[3])}</div>
 <h1>${n}</h1>
 ${valid(a[4])?'<div>逝世　'+a[4]+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
 <p style="white-space:pre-line">${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
@@ -35364,7 +35390,7 @@ function atlas(focus='Prag',query='',mode='all'){
  el('city').innerHTML='<small>'+(geo.has(n)?'出生地':n===unknown?'未詳':'待定位')+' · '+writers.length+' 人</small><h2>'+n+'</h2>'+(Object.hasOwn(modern,n)?'今名 '+modern[n]+'　':'')+(n===unknown?'':birthMap(n).replace(/^於 /,''))
  const box=el('writers');box.replaceChildren()
  for(const a of writers){
- const btn=document.createElement('button');btn.className='row';btn.innerHTML=a[1]+' <span>'+a[2].slice(6)+'</span>'
+ const btn=document.createElement('button');btn.className='row';btn.innerHTML=a[1]+' <span>'+(a[0]?a[2].slice(6):partialBirth(a[2]))+'</span>'
  btn.onclick=()=>{show(a);const back=document.createElement('button');back.textContent='← 返回文學地圖';back.onclick=()=>atlas(n,input.value,filter.value);main.prepend(back)}
  box.append(btn)
  }
@@ -35433,7 +35459,7 @@ function shift(d){day(offset(K,d))}
 function calendar(m=+K.slice(0,2)){auto=false;main.innerHTML='<div class=bar><select onchange="calendar(+this.value)">'+months.map((x,j)=>'<option '+(j+1==m?'selected':'')+' value="'+(j+1)+'">'+(j+1)+' 月 · '+x+'</option>').join('')+'</select>下方數字為作家人數，— 表示尚未收錄</div><div class=grid>'+Array.from({length:new Date(2000,m,0).getDate()},(_,j)=>{let k=pad(m)+pad(j+1);return `<button class="${k==K?'active':''}" onclick="day('${k}')">${j+1}<em>${pool.filter(a=>a[0]==k).length||'—'}</em></button>`}).join('')+'</div>'}
 function indexPage(){auto=false;main.innerHTML='<input type=search placeholder="搜尋德文姓名、地名或出生年份" oninput="results(this.value)"><div id=rows></div>';results('')}
 function results(q){let norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ß','ss')
-document.querySelector('#rows').innerHTML=A.map((a,i)=>norm(a.join(' ')).includes(norm(q.trim()))?`<button class=row onclick="show(A[${i}])">${label(a[0])}　 ${a[1]}　 ${(a[2].slice(6)||"未詳")}</button>`:'').join('')||'查無資料'}
+document.querySelector('#rows').innerHTML=A.map((a,i)=>norm(a.join(' ')).includes(norm(q.trim()))?`<button class=row onclick="show(A[${i}])">${a[0]?label(a[0]):'生於某日'}　 ${a[1]}　 ${a[0]?a[2].slice(6):partialBirth(a[2])}</button>`:'').join('')||'查無資料'}
 function parseSheet(text){
  let rows=[],row=[],s='',quoted=false
  for(let i=0;i<text.length;i++){
@@ -35458,14 +35484,14 @@ function parseSheet(text){
  if(!r.some(Boolean))return
  let [name,date]=r,k=''
  if(!name)throw Error('第 '+(i+2)+' 列缺少姓名')
- if(date&&!date.startsWith('??.??.')){
+ if(partialBirth(date)===null){
  let m=date.match(/^(\d\d)\.(\d\d)\.(\d{4})$/)
  if(!m||new Date(Date.UTC(2000,+m[2]-1,+m[1])).toISOString().slice(5,10)!=m[2]+'-'+m[1])throw Error('第 '+(i+2)+' 列生日格式應為 03.07.1883')
  k=m[2]+m[1]
  }
  out.push([k,...r.map(x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'))])
  })
- if(!out.some(a=>a[0]))throw Error('找不到有效生日')
+ if(!out.length)throw Error('找不到有效生日')
  if(!enabled||!settings.has('網站介紹'))throw Error('網站設定不完整')
  out.applySettings=()=>{
  const fields={'網站介紹':'#about p','編輯職責':'#about section small','中文姓名':'#about section h2','外文姓名':'#about section div','任職單位':'#about section div+div','聯絡信箱':'#about section a','頁尾版權':'.end'}
@@ -35540,7 +35566,8 @@ async function refreshSheet(){
   const idx=chosen?A.findIndex(row=>row[1]===chosen[1]&&row[2]===chosen[2]):-1
   day(K,idx)
   if(back)main.prepend(back)
- }else if(main.querySelector('#rows'))results(main.querySelector('input').value)
+ }else if(main.querySelector('#someRows'))someResults(main.querySelector('input').value)
+ else if(main.querySelector('#rows'))results(main.querySelector('input').value)
  else if(main.querySelector('.grid'))calendar(+main.querySelector('select').value)
  else document.getElementById('atlas')?.update()
  statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'
