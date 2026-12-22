@@ -630,7 +630,13 @@ function visitAuthor(choices,date){
  visitPicks.set(date,result)
  return result
 }
+function yearRange(d){
+ const match=d?.match(/^\?\?\.\?\?\.(\d{1,2})\?\?$/)
+ return match?Number(match[1])*100+'–'+(Number(match[1])*100+99)+' 年':null
+}
 function partialBirth(d){
+ if(yearRange(d))return yearRange(d)+'間出生，確切年份不詳'
+
  if(!d||d==='??.??.????')return '出生日期不詳'
  let m=d.match(/^\?\?\.(0[1-9]|1[0-2]|\?\?)\.(\d{3,4})$/)
  if(m)return m[2]+' 年'+(m[1]==='??'?'，月日不詳':' '+Number(m[1])+' 月，日期不詳')
@@ -667,7 +673,7 @@ main.innerHTML=`<div class=hero><div class=print><span>DEUTSCHE LITERATUR</span>
 ${!a[0]?(!A[i]?'<div class=tag>'+label(k)+' 尚未收錄壽星，特別推薦</div>':'')+'<button onclick="someDay()">查看生於某日專區 ↗</button>':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告下一個生日</div>':''}
 <div>${a[0]?label(u)+' ・ '+a[2].slice(6)+' 年生':partialBirth(a[2])||'出生日期不詳'} ${birthMap(a[3])}</div>
 <h1>${n}</h1>
-${valid(a[4])?'<div>逝世　'+a[4]+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
+${valid(a[4])?'<div>逝世　'+(yearRange(a[4])||a[4])+(valid(a[5])?'　'+a[5]:'')+'</div>':''}
 <p style="white-space:pre-line">${[a[6],a[8],a[7]&&'代表作　'+a[7]].filter(Boolean).join('<br>')||'從德國國家圖書館的館藏目錄，查找 '+n+' 的著作、不同版本與相關研究。'}</p>
 <a class=link target=_blank rel=noopener href="https://portal.dnb.de/opac/simpleSearch?query=${encodeURIComponent(n)}">查閱館藏 ↗</a> <a target=_blank rel=noopener href="https://de.wikipedia.org/wiki/Spezial:Suche?search=${encodeURIComponent(n)}">德文百科 ↗</a>${topicLink(a[9])}</article></div>
 ${choices.length>1?'<section>同日出生　'+choices.map(x=>'<button class="'+(x==a?'active':'')+'" onclick="show(A['+A.indexOf(x)+'])">'+x[1]+'</button>').join('')+'</section>':''}`}
@@ -35475,6 +35481,7 @@ function parseSheet(text){
  const enabled=headers[8]==='網站設定'&&headers[9]==='顯示內容'
  if(headers.slice(0,8).join(',')!='德文姓名,出生日期,出生地,逝世日期,逝世地,中文譯名,代表作,簡介')throw Error('請核對第一列欄名及順序')
  let out=[]
+ out.invalid=[]
  rows.forEach((r,i)=>{
  if(enabled&&r[8])settings.set(r[8],r[9]||'')
  const topic=headers[10]==='專題網站'?r[10]:''
@@ -35486,7 +35493,7 @@ function parseSheet(text){
  if(!name)throw Error('第 '+(i+2)+' 列缺少姓名')
  if(partialBirth(date)===null){
  let m=date.match(/^(\d\d)\.(\d\d)\.(\d{4})$/)
- if(!m||new Date(Date.UTC(2000,+m[2]-1,+m[1])).toISOString().slice(5,10)!=m[2]+'-'+m[1])throw Error('第 '+(i+2)+' 列生日格式應為 03.07.1883')
+ if(!m||new Date(Date.UTC(2000,+m[2]-1,+m[1])).toISOString().slice(5,10)!=m[2]+'-'+m[1]){out.invalid.push(i+2);return}
  k=m[2]+m[1]
  }
  out.push([k,...r.map(x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'))])
@@ -35570,7 +35577,7 @@ async function refreshSheet(){
  else if(main.querySelector('#rows'))results(main.querySelector('input').value)
  else if(main.querySelector('.grid'))calendar(+main.querySelector('select').value)
  else document.getElementById('atlas')?.update()
- statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'
+ statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'+(data.invalid.length?' · 生日格式待確認，暫略第 '+data.invalid.join('、')+' 列':'')
  try{
   localStorage.setItem(storageKey,JSON.stringify(saved))
  }catch{statusLine.textContent+=' · 瀏覽器無法儲存備份'}
