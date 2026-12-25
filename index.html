@@ -35481,7 +35481,7 @@ function calendar(m=+K.slice(0,2)){auto=false;main.innerHTML='<div class=bar><se
 function indexPage(){auto=false;main.innerHTML='<input type=search placeholder="搜尋德文姓名、地名或出生年份" oninput="results(this.value)"><div id=rows></div>';results('')}
 function results(q){let norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ß','ss')
 document.querySelector('#rows').innerHTML=A.map((a,i)=>norm(a.join(' ')).includes(norm(q.trim()))?`<button class=row onclick="show(A[${i}])">${a[0]?label(a[0]):'生於某日'}　 ${a[1]}　 ${a[0]?a[2].slice(6):partialBirth(a[2])}</button>`:'').join('')||'查無資料'}
-function parseSheet(text){
+function sheetRows(text){
  let rows=[],row=[],s='',quoted=false
  for(let i=0;i<text.length;i++){
  let ch=text[i]
@@ -35492,6 +35492,10 @@ function parseSheet(text){
  }
  if(quoted)throw Error('CSV 格式錯誤')
  rows.push([...row,s.trim()])
+ return rows
+}
+function parseSheet(text){
+ const rows=sheetRows(text)
  const headers=rows.shift(), settings=new Map()
  const enabled=headers[8]==='網站設定'&&headers[9]==='顯示內容'
  if(headers.slice(0,8).join(',')!='德文姓名,出生日期,出生地,逝世日期,逝世地,中文譯名,代表作,簡介')throw Error('請核對第一列欄名及順序')
@@ -35499,7 +35503,7 @@ function parseSheet(text){
  out.invalid=[]
  rows.forEach((r,i)=>{
  if(enabled&&r[8])settings.set(r[8],r[9]||'')
- const topic=headers[10]==='專題網站'?r[10]:''
+ const topic=r[headers.indexOf('專題網站')]||''
  r=r.slice(0,8)
  while(r.length<8)r.push('')
  r.push(topic||'')
@@ -35514,8 +35518,10 @@ function parseSheet(text){
  out.push([k,...r.map(x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'))])
  })
  if(!out.length)throw Error('找不到有效生日')
- if(!enabled||!settings.has('網站介紹'))throw Error('網站設定不完整')
- out.applySettings=()=>{
+ out.legacy=settings
+ return out
+}
+function renderAbout(settings){
  const fields={'網站介紹':'#about p','編輯職責':'#about section small','中文姓名':'#about section h2','外文姓名':'#about section div','任職單位':'#about section div+div','聯絡信箱':'#about section a','頁尾版權':'.end'}
  for(const [key,selector] of Object.entries(fields)){
  if(!settings.has(key))continue
@@ -35528,8 +35534,14 @@ function parseSheet(text){
  }
  }
  }
- out.configured=enabled&&settings.has('網站介紹')
- return out
+function parseAbout(csv){
+ const [head,...rows]=sheetRows(csv)
+ if(head[0]!=='網站設定'||head[1]!=='顯示內容')throw Error('請核對 A1、B1 欄名')
+ const settings=new Map(rows.filter(r=>r[0]).map(([key,value])=>[key,value||'']))
+ for(const k of ['網站介紹','編輯職責','中文姓名','外文姓名','任職單位','聯絡信箱','頁尾版權']){
+ if(!settings.has(k))throw Error('缺少「'+k+'」')
+ }
+ return settings
 }
 async function getSheet(url){
  const controller=new AbortController()
@@ -35552,8 +35564,32 @@ document.body.append(statusLine)
 const source='https://docs.google.com/spreadsheets/d/e/2PACX-1vRYcxLSF4jXnh5gbk-NlR73D25C1VRikGHql1ZxDpJTBSuuFGJTtlsBr_lrg2ktmX1gGBcEyhidRuWm/pub?output=csv&single=true&gid=57982391'
 const storageKey='heute-geboren:57982391:v1'
 let saved
+const aboutURL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRYcxLSF4jXnh5gbk-NlR73D25C1VRikGHql1ZxDpJTBSuuFGJTtlsBr_lrg2ktmX1gGBcEyhidRuWm/pub?gid=1791700777&single=true&output=csv'
+const aboutKey='heute-geboren:1791700777:v1'
+const aboutStatus=document.createElement('small')
+aboutStatus.style.cssText='display:block;text-align:center;margin:4px auto 10px'
+aboutStatus.setAttribute('role','status')
+statusLine.after(aboutStatus)
+let lastAbout=''
+renderAbout(parseAbout("網站設定,顯示內容\n網站介紹,以生日為線索，帶你認識德語文學作家。可以翻開文學月曆，看看誰和你在同一天出生。也可以打開文學地圖，看看作家們「被拋入世界」的起點。\n編輯職責,策劃・資料整理・編輯\n中文姓名,萬壹遵\n外文姓名,Prof. Dr. Julius I-Tsun Wan\n任職單位,東吳大學德國文化學系\n聯絡信箱,jiense0323@gmail.com\n頁尾版權,© 2026 萬壹遵 · Julius I-Tsun Wan"))
+try{
+ const cached=localStorage.getItem(aboutKey)
+ if(cached){renderAbout(parseAbout(cached));lastAbout=cached}
+}catch{}
+async function syncAbout(){
+ aboutStatus.textContent='關於本站同步中…'
+ try{
+ const csv=await getSheet(aboutURL)
+ const settings=parseAbout(csv)
+ if(lastAbout&&lastAbout!==csv&&await getSheet(aboutURL)!==csv)throw Error('Google 兩次回傳不同')
+ renderAbout(settings)
+ lastAbout=csv
+ aboutStatus.textContent='關於本站已同步'
+ try{localStorage.setItem(aboutKey,csv)}catch{aboutStatus.textContent+=' · 無法儲存備份'}
+ }catch(err){aboutStatus.textContent='關於本站同步失敗 · '+err.message+' · 保留原有內容'}
+}
 function applySheet(data){
- data.applySettings()
+ if(!lastAbout&&data.legacy.has('網站介紹'))renderAbout(data.legacy)
  A=data
  pool=A.filter(a=>a[0])
 }
@@ -35592,7 +35628,7 @@ async function refreshSheet(){
  else if(main.querySelector('#rows'))results(main.querySelector('input').value)
  else if(main.querySelector('.grid'))calendar(+main.querySelector('select').value)
  else document.getElementById('atlas')?.update()
- statusLine.textContent='試算表已同步 · '+A.length+' 筆 · 網站設定已同步'+(data.invalid.length?' · 生日格式待確認，暫略第 '+data.invalid.join('、')+' 列':'')
+ statusLine.textContent='試算表已同步 · '+A.length+' 筆'+(data.invalid.length?' · 生日格式待確認，暫略第 '+data.invalid.join('、')+' 列':'')
  try{
   localStorage.setItem(storageKey,JSON.stringify(saved))
  }catch{statusLine.textContent+=' · 瀏覽器無法儲存備份'}
@@ -35601,10 +35637,11 @@ const retry=document.createElement('button')
 retry.textContent='重新同步'
 retry.style.cssText='display:block;margin:0 auto 24px;text-decoration:underline'
 statusLine.setAttribute('role','status')
-statusLine.after(retry)
+aboutStatus.after(retry)
 async function runSync(){
  if(retry.disabled)return
  retry.disabled=true
+ const aboutRequest=syncAbout()
  retry.hidden=true
  retry.style.display='none'
  try{
@@ -35620,7 +35657,7 @@ async function runSync(){
  await new Promise(done=>setTimeout(done,1500*i))
  }
  }
- }finally{retry.disabled=false;retry.hidden=false;retry.style.display='block'}
+ }finally{await aboutRequest;retry.disabled=false;retry.hidden=false;retry.style.display='block'}
 }
 retry.onclick=runSync
 window.addEventListener('online',runSync)
