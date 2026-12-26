@@ -35037,6 +35037,8 @@ placeLookup.set(placeKey("St. Margarethen/K\u00e4rnten"),"Sankt Margarethen im L
 deathLabels.set("St. Margarethen/K\u00e4rnten",["\u4f4d\u7f6e", "Sankt Margarethen im Lavanttal \u00b7 \u5967\u5730\u5229"])
 placeLookup.set(placeKey("St. Gallen (Schweiz)"),"St. Gallen")
 redundantPlaces.add(placeKey("St. Gallen (Schweiz)"))
+for(const label of ['Karl-Marx-Stadt','Chemnitz/Karl-Marx-Stadt (DDR)'])placeLookup.set(placeKey(label),'Chemnitz')
+atlasOld.set('Chemnitz','Karl-Marx-Stadt')
 function atlas(focus='Prag',query='',mode='all'){
  auto=false
  const groups=new Map(), unknown='出生地未詳'
@@ -35045,7 +35047,7 @@ function atlas(focus='Prag',query='',mode='all'){
  if(!groups.has(n))groups.set(n,[])
  groups.get(n).push(a)
  }
- const printed=n=>n===unknown?n:sourceLabel(groups.get(n))
+ const printed=n=>n==='Halle (Saale)'?n:n==='Chemnitz'?'Chemnitz/Karl-Marx-Stadt (DDR)':n===unknown?n:sourceLabel(groups.get(n))
  const names=[...groups.keys()].sort((a,b)=>groups.get(b).length-groups.get(a).length||a.localeCompare(b,'de'))
  const mapped=names.filter(n=>geo.has(n)), count=mapped.reduce((t,n)=>t+groups.get(n).length,0)
  const missing=groups.get(unknown)?.length||0
@@ -35076,7 +35078,9 @@ function atlas(focus='Prag',query='',mode='all'){
  const labels=[]
  ctx.font='bold 13px Georgia,serif'
  for(const {u,v,n,r} of dots){
- const w1=ctx.measureText(printed(n)).width+14,l=u+w1+r<w?u+r+3:u-r-3-w1,t=v-11
+ const w1=ctx.measureText(printed(n)).width+14,side=u+w1+r<w?u+r+3:u-r-3-w1
+ const above=n==='Chemnitz'&&(side<0||side+w1>w)
+ const l=above?Math.max(0,Math.min(w-w1,u-w1/2)):side,t=above?(v>r+26?v-r-26:v+r+4):v-11
  if(n!==selected&&(span>60&&r<7||l<0||t<0||t+22>h||labels.some(([a,b,c])=>l<a+c+6&&l+w1>a-6&&Math.abs(t-b)<26)||r<6&&dots.some(d=>d.n!==n&&d.u>l-d.r&&d.u<l+w1+d.r&&Math.abs(d.v-v)<11+d.r)))continue
  labels.push([l,t,w1,n])
  }
@@ -35092,12 +35096,12 @@ function atlas(focus='Prag',query='',mode='all'){
  selected=n
  if(center&&geo.has(n)){[x,y]=geo.get(n);span=12}
  const writers=groups.get(n)
- const caption=[...new Set(writers.map(r=>placeCaption(r[3],r[1])).filter(Boolean))].join(' ／ ')
+ const caption=(n==='Chemnitz'||n==='Halle (Saale)')?'':[...new Set(writers.map(r=>placeCaption(r[3],r[1])).filter(Boolean))].join(' ／ ')
  el('city').innerHTML='<small>'+(geo.has(n)?'出生地':n===unknown?'未詳':'待定位')+' · '+writers.length+' 人</small><h2>'+printed(n)+'</h2>'+(caption?caption+'　':'')+(n===unknown?'':birthMap(writers[0][3],writers[0][1]).replace(/^於 /,''))
  const mapLink=el('city').querySelector('a.birth')
  if(mapLink)mapLink.lastChild.textContent='在 Google 地圖開啟'
  if(writers.some(disputedTepl))el('city').insertAdjacentHTML('beforeend','<div style="font-size:14px">Johannes von Tepl · '+teplCaveat+' '+teplSource+'</div>')
- if(geo.has(n)&&(atlasNotes.has(n)||(atlasOld.has(n)&&!printed(n).includes(atlasOld.get(n))))){
+ if(n!=='Chemnitz'&&geo.has(n)&&(atlasNotes.has(n)||(atlasOld.has(n)&&!printed(n).includes(atlasOld.get(n))))){
  const detail=document.createElement('div');detail.style.cssText='font-size:14px;line-height:1.65;margin-top:6px'
  detail.textContent=atlasNotes.get(n)||'歷史地名 · '+atlasOld.get(n)
  el('city').append(detail)
