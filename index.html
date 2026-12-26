@@ -34814,7 +34814,39 @@ Object.assign(modern,{"Kreenheinstetten": "Kreenheinstetten · Leibertingen", "N
 for(const [from,to] of Object.entries({"Kreenheinstetten bei Meßkirch": "Kreenheinstetten", "Herrenberg/Württemberg": "Herrenberg", "Gröningen bei Halberstadt": "Gröningen", "Hirschberg (Jelenia Góra)": "Jelenia Góra", "Czernowitz/Bukowina": "Czernowitz", "Klagenfurt": "Klagenfurt am Wörthersee", "Ensisheim/Elsass": "Ensisheim", "Wedel/Holstein": "Wedel", "Lodz": "Łódź", "St. Georgen/Oberösterreich": "Georgen/Oberösterreich", "Heerlen/Niederlande": "Heerlen", "Wildstein bei Eger/Böhmen": "Skalná", "Tilsit": "Sowetsk", "Greifensee/Kanton Zürich": "Greifensee ZH", "Westow/Yorkshire (England)": "Westow", "Menziken/Aargau": "Menziken", "Molmerswende/Harz": "Molmerswende", "Deensen/Holzminden": "Deensen", "Rustschuk (Bulgarien)": "Russe", "Wipfeld bei Schweinfurt": "Wipfeld", "Reinfeld/Holstein": "Reinfeld (Holstein)", "Nebra/Thüringen": "Nebra (Unstrut)", "Halsdorf bei Marburg": "Halsdorf", "Oberlind bei Sonneberg/Thüringen": "Oberlind (Sonneberg)", "Hennigsdorf/Brandenburg": "Hennigsdorf", "Konolfingen bei Bern": "Konolfingen", "Zdislavice/Mähren": "Zdislavice"}))placeLookup.set(placeKey(from),to)
 for(const k of geo.keys())placeLookup.set(placeKey(k),k)
 atlasNotes.set('Landkreis Regensburg','市與同名縣範圍不同，暫不設點。')
-const sourceLabel=(rows)=>[...new Set(rows.map(r=>r[3]))].join(' ／ ')
+// Display only. Keep source strings for search and author pages.
+const mapTitles=new Map([
+ ['Chemnitz','Chemnitz/Karl-Marx-Stadt (DDR)'],['Halle (Saale)','Halle (Saale)'],
+ ['Frankfurt (Oder)','Frankfurt (Oder)'],['Colmar','Kolmar/Colmar'],
+ ['Jelenia Góra','Hirschberg/Jelenia Góra'],['Rijeka','Fiume/Rijeka'],
+ ['Brandenburg an der Havel','Brandenburg an der Havel'],
+ ['Reichenbach im Vogtland','Reichenbach im Vogtland']
+])
+const regionSuffixes=new Set('Württemberg|Niederschlesien|Bukowina|Elsass|Holstein|Oberösterreich|Westpriegnitz|Niederlande|Baden-Württemberg|Böhmen|Kanton Zürich|Yorkshire (England)|Aargau|Harz|Holzminden|Champagne|Thüringen|Mark Brandenburg|Brandenburg|Mähren|Oberschlesien|Allgäu|Eifel|Frankische Alb|Sachsen|Schlesien|Spanien|Steiermark|Erzgebirge|Schleswig|Fribourg|Mecklenburg|Kärnten|Oberpfalz|Ostpreußen|Thüringer Wald|Nordhessen|Pommern|West-Galizien|Rheinhessen|Masuren|Westpreußen|Elsaß|Lausitz|Galizien|Tirol|Westf.|Posen|Niederbayern|Böhmerwald|Kraichgau|Rottal in Niederbayern|Horb am Neckar|Hilchenbach|Weichsel|Saale|DDR'.split('|'))
+function sourceLabel(rows,key){
+ if(mapTitles.has(key))return mapTitles.get(key)
+ const raw=[...new Set(rows.map(r=>r[3]))]
+ const names=new Set()
+ for(const value of raw){
+  const name=value.replace(/ \((DDR|Schweiz|Österreich|Bulgarien|Estland|Bolivien|Venezuela|Livland|Banat\/Rumänien|Rumänien|Kurland|Polen|Mähren|ČSR)\)$/,'')
+  const parts=name.split('/')
+  const base=parts[0]
+  if(parts.length===2&&(regionSuffixes.has(parts[1])||raw.includes(base)||key===base))names.add(base)
+  else names.add(name)
+ }
+ return [...names].join('/')
+}
+function mapCaption(title,rows){
+ const seen=new Set(title.split('/'))
+ return [...new Set(rows.map(r=>placeCaption(r[3],r[1])).filter(Boolean))]
+ .sort((a,b)=>Number(b.includes(' · '))-Number(a.includes(' · ')))
+ .filter(c=>{
+  const name=c.split('｜').pop().split(' · ')[0]
+  if(seen.has(name))return false
+  seen.add(name)
+  return true
+ }).join(' ／ ')
+}
 const logauPlace='Brockut bei Nimptsch/Schlesien'
 geo.set(logauPlace,[16.89348,50.69837])
 modern[logauPlace]='Brochocin · Ciepłowody, Polen'
@@ -35047,7 +35079,8 @@ function atlas(focus='Prag',query='',mode='all'){
  if(!groups.has(n))groups.set(n,[])
  groups.get(n).push(a)
  }
- const printed=n=>n==='Halle (Saale)'?n:n==='Chemnitz'?'Chemnitz/Karl-Marx-Stadt (DDR)':n===unknown?n:sourceLabel(groups.get(n))
+ const titles=new Map([...groups].map(([k,v])=>[k,k===unknown?k:sourceLabel(v,k)]))
+ const printed=n=>titles.get(n)
  const names=[...groups.keys()].sort((a,b)=>groups.get(b).length-groups.get(a).length||a.localeCompare(b,'de'))
  const mapped=names.filter(n=>geo.has(n)), count=mapped.reduce((t,n)=>t+groups.get(n).length,0)
  const missing=groups.get(unknown)?.length||0
@@ -35096,12 +35129,12 @@ function atlas(focus='Prag',query='',mode='all'){
  selected=n
  if(center&&geo.has(n)){[x,y]=geo.get(n);span=12}
  const writers=groups.get(n)
- const caption=(n==='Chemnitz'||n==='Halle (Saale)')?'':[...new Set(writers.map(r=>placeCaption(r[3],r[1])).filter(Boolean))].join(' ／ ')
+ const caption=mapTitles.has(n)?'':mapCaption(printed(n),writers)
  el('city').innerHTML='<small>'+(geo.has(n)?'出生地':n===unknown?'未詳':'待定位')+' · '+writers.length+' 人</small><h2>'+printed(n)+'</h2>'+(caption?caption+'　':'')+(n===unknown?'':birthMap(writers[0][3],writers[0][1]).replace(/^於 /,''))
  const mapLink=el('city').querySelector('a.birth')
  if(mapLink)mapLink.lastChild.textContent='在 Google 地圖開啟'
  if(writers.some(disputedTepl))el('city').insertAdjacentHTML('beforeend','<div style="font-size:14px">Johannes von Tepl · '+teplCaveat+' '+teplSource+'</div>')
- if(n!=='Chemnitz'&&geo.has(n)&&(atlasNotes.has(n)||(atlasOld.has(n)&&!printed(n).includes(atlasOld.get(n))))){
+ if(geo.has(n)&&(atlasNotes.has(n)||(atlasOld.has(n)&&!printed(n).includes(atlasOld.get(n))&&!printed(n).split("/").some(t=>atlasOld.get(n).startsWith(t+" "))))){
  const detail=document.createElement('div');detail.style.cssText='font-size:14px;line-height:1.65;margin-top:6px'
  detail.textContent=atlasNotes.get(n)||'歷史地名 · '+atlasOld.get(n)
  el('city').append(detail)
@@ -35119,7 +35152,7 @@ function atlas(focus='Prag',query='',mode='all'){
  let q=norm(input.value.trim()),box=el('towns');box.replaceChildren()
  for(const n of names){
  if(filter.value!=='all'&&filter.value!==(geo.has(n)?'map':n===unknown?'unknown':'pending'))continue
- if(!norm([n,modern[n],atlasOld.get(n),geo.has(n)?atlasNotes.get(n):'',...groups.get(n).map(a=>[a[3],a[1],a[6],spellingPairs.get(a[3]),...(deathLabels.get(a[3])||[])].join(' '))].join(' ')).includes(q))continue
+ if(!norm([n,printed(n),modern[n],atlasOld.get(n),geo.has(n)?atlasNotes.get(n):'',...groups.get(n).map(a=>[a[3],a[1],a[6],spellingPairs.get(a[3]),...(deathLabels.get(a[3])||[])].join(' '))].join(' ')).includes(q))continue
  let btn=document.createElement('button');btn.innerHTML=printed(n)+' · '+groups.get(n).length
  btn.onclick=()=>{choose(n,true);el('plate').scrollIntoView({block:'start'})};box.append(btn)
  }
