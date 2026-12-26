@@ -1,4 +1,7 @@
-<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="author" content="萬壹遵 · Julius I-Tsun Wan"><title>生於今日 · Heute geboren</title>
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="author" content="萬壹遵 · Julius I-Tsun Wan"><link rel="manifest" href="./pwa/manifest.webmanifest">
+<link rel="apple-touch-icon" href="./pwa/180.png"><link rel="icon" href="./pwa/192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="生於今日"><meta name="theme-color" content="#304e42">
+<title>生於今日 · Heute geboren</title>
 <style>
 *{box-sizing:border-box}
 body{background:#faf8f1;color:#253f35;margin:auto;width:min(92%,1020px);font:17px/1.85 Georgia,"Songti TC",serif}
@@ -67,6 +70,36 @@ nav,header{flex-wrap:wrap}.some{padding:20px 0}.some h1{font-size:2rem;margin:8p
 .presentPlace{font-size:.9em;color:#465f52;line-height:1.55;margin:.2em 0 .7em;border-left:2px solid #b96747;padding-left:.85em;overflow-wrap:anywhere}</style>
 <header><div class="brand"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg><div><strong>生於今日</strong> <i>Heute geboren</i></div></div><nav><button onclick="today()">今日作家</button><button onclick="someDay()">生於某日</button><button onclick="calendar()">文學月曆</button><button onclick="indexPage()">作家索引</button><button onclick="atlas()">文學地圖</button><button onclick="document.getElementById('about').showModal()">關於本站</button></nav></header>
 <main></main><footer><button onclick="shift(-1)">← 前一天</button><button onclick="show(pick(pool.length?pool:A))">隨機相遇 ✳</button><button onclick="shift(1)">後一天 →</button></footer>
+<style>
+#appbar{display:flex;align-items:center;justify-content:center;color:#52695a;font-size:14px;padding:5px 0}
+#appbar button,#how button{min-height:44px;color:#304e42;text-decoration:underline;text-underline-offset:5px}
+#how{width:min(92vw,440px);background:#faf8f1;color:#253f35;border:1px solid #819384;padding:24px;line-height:1.7}
+#how h2{margin:0}#how::backdrop{background:#132b2570}
+#appbar[hidden]{display:none}
+@media(display-mode:standalone){#appbar{display:none}}
+body{padding-bottom:env(safe-area-inset-bottom)}
+</style>
+<div id="appbar"><button id="installApp">＋ 加入主畫面</button></div>
+<dialog id="how" aria-labelledby="appTitle"><h2 id="appTitle">把生於今日放上主畫面</h2>
+<p>iPhone 或 iPad<br>用 Safari 開啟，點「分享」→「加入主畫面」。若有「以網頁 App 開啟」，請開啟後點「加入」。</p>
+<p>Android<br>用 Chrome 開啟，點選右上角 ⋮ →「加到主畫面」→「安裝」。若只有捷徑選項，可能仍以瀏覽器開啟。</p>
+<p>首次開啟請連網。完成快取後可離線閱讀，試算表同步和外部連結需要網路。</p><form method="dialog"><button>返回閱讀</button></form></dialog>
+<script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>console.warn('離線功能無法啟用',e))
+}
+;(()=>{
+const bar=document.querySelector('#appbar'),button=document.querySelector('#installApp'),help=document.querySelector('#how')
+let promptEvent
+bar.hidden=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;button.textContent='安裝生於今日'})
+window.addEventListener('appinstalled',()=>{bar.hidden=true;help.close()})
+button.onclick=async()=>{
+ if(promptEvent){const e=promptEvent;promptEvent=null;button.textContent='＋ 加入主畫面';try{await e.prompt();return}catch{}}
+ help.showModal()
+}
+})()
+</script>
 <div class="end">© 2026 萬壹遵 · Julius I-Tsun Wan</div>
 <dialog id="about" aria-labelledby="aboutTitle"><svg aria-label="J.W. 藏書章" width="64" height="74" viewBox="0 0 80 92" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#304e42"><rect x="2" y="2" width="76" height="88" rx="38" stroke-width="2"/><rect x="6" y="6" width="68" height="80" rx="34"/><path d="M20 58Q31 55 40 62Q49 55 60 58V69Q49 66 40 73Q31 66 20 69ZM40 62V73"/></g><circle cx="40" cy="19" r="4" fill="#af5639"/><text x="40" y="47" text-anchor="middle" fill="#304e42" font-family="Georgia,serif" font-size="25">J.W.</text></svg>
 <h2 id="aboutTitle">關於本站</h2>
