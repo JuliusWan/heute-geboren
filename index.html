@@ -34866,15 +34866,36 @@ function writerLocation(place,author){
  return canonicalPlace(place)
 }
 const deathLabels=new Map(Object.entries({"Breslau": ["今名", "Wrocław · 波蘭"], "Danzig": ["今名", "Gdańsk · 波蘭"], "Glogau": ["今名", "Głogów · 波蘭"], "Liegnitz": ["今名", "Legnica · 波蘭"], "Neiße": ["今名", "Nysa · 波蘭"], "Königsberg": ["今名", "Kaliningrad（Калининград）· 俄羅斯"], "Dorpat": ["今名", "Tartu · 愛沙尼亞"], "Agnetendorf/Schlesien": ["今名", "Jagniątków · Jelenia Góra，波蘭"], "Oberehenheim/Elsaß": ["今名", "Obernai · 法國"], "Berlin (DDR)": ["今名", "Berlin · 德國"], "Berlin (Ost)": ["今名", "Berlin · 德國"], "Berlin (West)": ["今名", "Berlin · 德國"], "Cannstatt": ["今名", "Bad Cannstatt · Stuttgart，德國"], "Lestelle-Bétharram/Basses Pyrenées": ["今名", "Lestelle-Bétharram · Pyrénées-Atlantiques，法國"], "Stettin": ["今名", "Szczecin · 波蘭"], "Fiume": ["今名", "Rijeka · 克羅埃西亞"], "Czernowitz": ["今名", "Chernivtsi（Чернівці）· 烏克蘭"], "Brünn": ["今名", "Brno · 捷克"], "Reval": ["今名", "Tallinn · 愛沙尼亞"], "Memel": ["今名", "Klaipėda · 立陶宛"], "Prag": ["當地名稱", "Praha · 捷克"], "Krakau": ["當地名稱", "Kraków · 波蘭"], "Straßburg": ["當地名稱", "Strasbourg · 法國"], "Rom": ["當地名稱", "Roma · 義大利"], "Venedig": ["當地名稱", "Venezia · 義大利"], "Syrakus": ["當地名稱", "Siracusa · 義大利"], "Meran": ["當地名稱", "Merano / Meran · 義大利"], "Genf": ["當地名稱", "Genève · 瑞士"], "Moskau": ["當地名稱", "Москва（Moskva）· 俄羅斯"], "Havanna": ["當地名稱", "La Habana · 古巴"], "Mexiko-Stadt": ["當地名稱", "Ciudad de México · 墨西哥"], "Neu-Delhi": ["當地名稱", "नई दिल्ली / New Delhi · 印度"], "Forbach bei Saarbrücken": ["當地名稱", "Forbach · 法國"], "Region Brüssel-Hauptstadt": ["當地名稱", "Région de Bruxelles-Capitale / Brussels Hoofdstedelijk Gewest · 比利時"], "Frankfurt/Oder": ["當地名稱", "Frankfurt (Oder) · 德國"], "Halle/Saale": ["當地名稱", "Halle (Saale) · 德國"], "Schloß Rametz bei Meran": ["當地名稱", "Castel Rametz / Schloss Rametz · Merano，義大利"], "Alt-Rahlstedt bei Hamburg": ["今屬", "Rahlstedt · Hamburg，德國"], "Altona": ["今屬", "Hamburg · 德國"], "Tegel": ["今屬", "Berlin · 德國"], "Wannsee bei Potsdam": ["今屬", "Berlin · 德國"], "Rodaun bei Wien": ["今屬", "Wien · 奧地利"], "Oberdöbling/Wien": ["今屬", "Döbling · Wien，奧地利"], "Stift Gandersheim": ["今屬", "Bad Gandersheim · 德國"], "Kierling bei Klosterneuburg": ["今屬", "Klosterneuburg · 奧地利"], "Neuses/Coburg": ["今屬", "Coburg · 德國"], "Lichtental bei Baden-Baden": ["今屬", "Baden-Baden · 德國"], "Winkel/Rhein": ["今屬", "Oestrich-Winkel · 德國"], "Salzdahlum bei Wolfenbüttel": ["今屬", "Wolfenbüttel · 德國"], "Helfta bei Eisleben": ["今屬", "Lutherstadt Eisleben · 德國"], "Mechthausen": ["今屬", "Seesen · 德國"], "Wilhelmshorst bei Berlin": ["今屬", "Michendorf · 德國"], "Sant'Abbondio (Tessin)": ["今屬", "Gambarogno · Ticino，瑞士"], "Berzona": ["今屬", "Onsernone · Ticino，瑞士"], "Montagnola": ["今屬", "Collina d’Oro · Ticino，瑞士"], "Vulpera (Schweiz)": ["今屬", "Scuol · 瑞士"], "Schloß Branitz bei Cottbus": ["今屬", "Cottbus · 德國"], "Schloß Corvey/Westfalen": ["今屬", "Höxter · 德國"], "Kloster Rupertsberg bei Bingen": ["今屬", "Bingen am Rhein · 德國"], "Les Milles/Südfrankreich (Internierungslager)": ["今屬", "Aix-en-Provence · 法國"], "Groß-Machnow/Berlin": ["今屬", "Rangsdorf · Brandenburg，德國"], "Liebertwolkwitz": ["今屬", "Leipzig · 德國"], "Rittsteig bei Passau": ["今屬", "Passau · 德國"], "Hohenurach": ["今屬", "Bad Urach · 德國"], "Schönberg/Taunus": ["今屬", "Kronberg im Taunus · 德國"], "Uerikon": ["今屬", "Stäfa · 瑞士"]}))
+const spellingPairs=new Map([['Frankfurt/Oder','Frankfurt (Oder)'],['Halle/Saale','Halle (Saale)']])
+for(const [short,full] of [...spellingPairs]){
+ spellingPairs.set(full,short)
+ deathLabels.delete(short)
+ placeLookup.set(placeKey(short),full)
+ delete modern[full]
+}
+// Keep lookup data intact. Only suppress redundant display lines.
+const redundantPlaces=new Set('Frankfurt/Oder|Frankfurt (Oder)|Halle/Saale|Halle (Saale)|Nordstetten/Horb am Neckar|Hartenstein/Sachsen|Döbeln/Sachsen|Grund/Hilchenbach|Berg am Starnberger See|Greifensee/Kanton Zürich|Pitzling bei Landsberg am Lech|Lebus an der Oder|Bilbao/Spanien|Altaussee/Steiermark|Oberriexingen/Württemberg|Griffen/Kärnten|Cachuela Esperanza (Bolivien)|Chemnitz|Amberg|Głogów|Kluczbork|Nițchidorf|Treuchtlingen/Frankische Alb|Perleberg/Westpriegnitz|Hainichen/Erzgebirge|Pirmasens|Hirschberg (Jelenia Góra)|Hennigsdorf/Brandenburg|Konolfingen bei Bern|Hennigsdorf|Weidlingau bei Wien|Deensen/Holzminden|Heerlen/Niederlande|Menziken/Aargau|Fiume (=Rijeka)|Zug (Schweiz)'.split('|').map(placeKey))
+for(const [name,value] of Object.entries({'Lodz':'Łódź · 波蘭','Jicin/Böhmen':'Jičín · 捷克','Torún (Polen)':'Toruń · 波蘭','Murten/Fribourg':'Murten / Morat · 瑞士'}))deathLabels.set(name,['當地名稱',value])
+function placeCaption(place,writer,death=false){
+ if(!valid(place)||redundantPlaces.has(placeKey(place)))return ''
+ const item=deathLabels.get(place)
+ if(item)return item.join('｜')
+ if(death)return ''
+ const key=writerLocation(place,writer)
+ if(!Object.hasOwn(modern,key))return ''
+ const text=modern[key]
+ if(placeKey(text)===placeKey(place))return ''
+ return '今名／位置｜'+text
+}
 function deathInfo(row){
- const [date,place]=row.slice(4,6),entry=deathLabels.get(place)
+ const [date,place]=row.slice(4,6),entry=placeCaption(place,row[1],true)
  if(!valid(date)&&!valid(place))return ''
  const when=valid(date)?(yearRange(date)||date):'日期未詳'
- const info=entry?'<div class="presentPlace">'+entry[0]+'｜'+entry[1]+'</div>':''
+ const info=entry?'<div class="presentPlace">'+entry+'</div>':''
  return '<div>逝世　'+when+(valid(place)?'　'+place:'')+'</div>'+info
 }
 function writerSearch(row){
- return [...row,...(deathLabels.get(row[5])||[]),modern[writerLocation(row[3],row[1])]||''].join(' ')
+ return [...row,spellingPairs.get(row[3]),spellingPairs.get(row[5]),...(deathLabels.get(row[3])||[]),...(deathLabels.get(row[5])||[]),modern[writerLocation(row[3],row[1])]||''].join(' ')
 }
 function atlas(focus='Prag',query='',mode='all'){
  auto=false
@@ -34931,9 +34952,12 @@ function atlas(focus='Prag',query='',mode='all'){
  selected=n
  if(center&&geo.has(n)){[x,y]=geo.get(n);span=12}
  const writers=groups.get(n)
- el('city').innerHTML='<small>'+(geo.has(n)?'出生地':n===unknown?'未詳':'待定位')+' · '+writers.length+' 人</small><h2>'+printed(n)+'</h2>'+(Object.hasOwn(modern,n)?'今名／位置 '+modern[n]+'　':'')+(n===unknown?'':birthMap(writers[0][3],writers[0][1]).replace(/^於 /,''))
+ const caption=[...new Set(writers.map(r=>placeCaption(r[3],r[1])).filter(Boolean))].join(' ／ ')
+ el('city').innerHTML='<small>'+(geo.has(n)?'出生地':n===unknown?'未詳':'待定位')+' · '+writers.length+' 人</small><h2>'+printed(n)+'</h2>'+(caption?caption+'　':'')+(n===unknown?'':birthMap(writers[0][3],writers[0][1]).replace(/^於 /,''))
+ const mapLink=el('city').querySelector('a.birth')
+ if(mapLink)mapLink.lastChild.textContent='在 Google 地圖開啟'
  if(writers.some(disputedTepl))el('city').insertAdjacentHTML('beforeend','<div style="font-size:14px">Johannes von Tepl · '+teplCaveat+' '+teplSource+'</div>')
- if(geo.has(n)&&(atlasOld.has(n)||atlasNotes.has(n))){
+ if(geo.has(n)&&(atlasNotes.has(n)||(atlasOld.has(n)&&!printed(n).includes(atlasOld.get(n))))){
  const detail=document.createElement('div');detail.style.cssText='font-size:14px;line-height:1.65;margin-top:6px'
  detail.textContent=atlasNotes.get(n)||'歷史地名 · '+atlasOld.get(n)
  el('city').append(detail)
@@ -34951,7 +34975,7 @@ function atlas(focus='Prag',query='',mode='all'){
  let q=norm(input.value.trim()),box=el('towns');box.replaceChildren()
  for(const n of names){
  if(filter.value!=='all'&&filter.value!==(geo.has(n)?'map':n===unknown?'unknown':'pending'))continue
- if(!norm([n,modern[n],atlasOld.get(n),geo.has(n)?atlasNotes.get(n):'',...groups.get(n).map(a=>a[3]+' '+a[1]+' '+(a[6]||''))].join(' ')).includes(q))continue
+ if(!norm([n,modern[n],atlasOld.get(n),geo.has(n)?atlasNotes.get(n):'',...groups.get(n).map(a=>[a[3],a[1],a[6],spellingPairs.get(a[3]),...(deathLabels.get(a[3])||[])].join(' '))].join(' ')).includes(q))continue
  let btn=document.createElement('button');btn.innerHTML=printed(n)+' · '+groups.get(n).length
  btn.onclick=()=>{choose(n,true);el('plate').scrollIntoView({block:'start'})};box.append(btn)
  }
