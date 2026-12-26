@@ -130,6 +130,7 @@ main.innerHTML=`<div class=hero><div class=print><span>DEUTSCHE LITERATUR</span>
 <article><small>${a[0]?'德語文學生日曆':'生於某日 · An einem unbekannten Tag geboren'}</small>
 ${!a[0]?(!A[i]?'<div class=tag>'+label(k)+' 尚未收錄壽星，特別推薦</div>':'')+'<button onclick="someDay()">查看生於某日專區 ↗</button>':!list.length?'<div class=tag>'+label(k)+' 尚未收錄作家，預告下一個生日</div>':''}
 <div>${a[0]?label(u)+' ・ '+a[2].slice(6)+' 年生':partialBirth(a[2])||'出生日期不詳'} ${birthMap(a[3],a[1])}</div>
+${birthCaption(a)}
 ${disputedTepl(a)?'<div class="tag">'+teplCaveat+' '+teplSource+'</div>':''}
 <h1>${n}</h1>
 ${deathInfo(a)}
@@ -34886,6 +34887,10 @@ function placeCaption(place,writer,death=false){
  const text=modern[key]
  if(placeKey(text)===placeKey(place))return ''
  return '今名／位置｜'+text
+}
+function birthCaption(row){
+ const label=placeCaption(row[3],row[1])
+ return label?'<div class="presentPlace birthCaption">'+label+'</div>':''
 }
 function deathInfo(row){
  const [date,place]=row.slice(4,6),entry=placeCaption(place,row[1],true)
